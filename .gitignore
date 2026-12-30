@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Gabay build outputs and local ride records
+.pio/
+node_modules/
+*.ipa
+*.apk
+*.aab
+*.zip
+*.bin
+/tmp/
+/output/
+/tests/results/
+/processor/*.json
+!/processor/config.json
+/processor/*.tmp
+/processor/*.dropoff-pending

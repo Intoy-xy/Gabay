@@ -1,0 +1,34 @@
+name: Gabay checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  ride-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Processor and simulated rides
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m unittest discover -s tests -p "test_*.py"
+      - name: Passenger and driver flows
+        run: node --test tests/test_app_flow.cjs
+      - name: Onboard logic
+        run: |
+          for source in tests/*_test.cpp; do
+            echo "Testing $source"
+            g++ -std=c++17 -Itests/oled_fake "$source" -o "$RUNNER_TEMP/gabay-check"
+            "$RUNNER_TEMP/gabay-check"
+          done

@@ -1,0 +1,7 @@
+{
+  "appId": "com.lakbaykalinga.app",
+  "appName": "Gabay",
+  "backgroundColor": "#F7FAF7",
+  "android": {"allowMixedContent": true},
+  "webDir": "../webapp"
+}

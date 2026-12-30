@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gabay">
+  <title>Gabay</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="gabay-icon-192.png">
+  <link rel="apple-touch-icon" href="gabay-icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" as="image" href="gabay-mark.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/html5-qrcode.min.js" defer></script>
+  <script src="ble.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="startup-screen" id="startup-screen" role="status" hidden>
+    <img src="gabay-mark.png" alt="" width="320" height="284" fetchpriority="high">
+    <span>Gabay</span>
+  </div>
+  <script>
+    window.gabayLaunch = (async () => {
+      const splash = document.getElementById("startup-screen");
+      const mark = splash.querySelector("img");
+      const delay = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+      splash.hidden = false;
+      await Promise.race([mark.decode().catch(() => { mark.hidden = true; }), delay(2000)]);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await delay(2000);
+      splash.hidden = true;
+    })();
+  </script>
+
+  <header class="app-header">
+    <div class="shell header-inner">
+      <div class="brand">
+        <img class="brand-mark" src="gabay-mark.png" alt="" width="40" height="36">
+        <div>
+          <h1>Gabay</h1>
+          <p>Route 17B · Colon–Lahug</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="connection" id="connection-status" role="status">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connection-text">Connecting</span>
+        </span>
+        <button class="button button-quiet" id="btn-server-settings" type="button">Connection</button>
+        <button class="button button-quiet" id="btn-switch-role" type="button" hidden>Switch role</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell main-content">
+    <p class="notice app-message" id="connection-help" hidden>Turn on Bluetooth and stay near the vehicle. Gabay reconnects automatically.</p>
+    <p class="notice app-message" id="app-message" role="status" hidden></p>
+
+    <section id="view-role-select" aria-labelledby="role-title">
+      <div class="intro">
+        <h2 id="role-title">How are you travelling?</h2>
+        <p>Choose a view for your ride on the Colon–Lahug jeepney route.</p>
+      </div>
+      <div class="role-grid">
+        <article class="role-card role-card-passenger">
+          <div>
+            <h3>Passenger</h3>
+            <p>Register your stop after boarding, check when its beacon is nearby, and use the exit placard when you get off.</p>
+          </div>
+          <button class="button button-primary" type="button" data-role="passenger">Continue as passenger <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="role-card role-card-driver">
+          <div>
+            <h3>Driver</h3>
+            <p>See how many riders are registered for each stop and review confirmed drop-offs.</p>
+          </div>
+          <button class="button button-secondary" type="button" data-role="driver">Continue as driver <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+    </section>
+
+    <section id="view-passenger" aria-labelledby="passenger-title" hidden>
+      <div class="page-heading">
+        <h2 id="passenger-title">Your ride</h2>
+        <button class="button button-secondary" id="btn-passenger-history" type="button">Trip history</button>
+      </div>
+      <div class="passenger-grid">
+        <article class="ride-card" aria-labelledby="pinned-dest-title">
+          <div class="ride-heading">
+            <p class="card-label">Drop-off stop</p>
+            <span class="badge" id="pinned-status-badge" role="status">Choose a stop</span>
+          </div>
+          <h3 id="pinned-dest-title">Where are you getting off?</h3>
+          <p class="ride-guidance" id="passenger-guidance">Choose your destination after you board to let the driver know where you plan to get off.</p>
+          <dl class="distance-reading">
+            <dt>Distance to stop beacon</dt>
+            <dd id="pinned-dist-val">—</dd>
+          </dl>
+          <div class="ride-actions">
+            <button class="button button-light" id="btn-choose-stop" type="button">Choose a stop</button>
+            <button class="button button-exit" id="btn-scan-exit" type="button" hidden>Use exit placard</button>
+          </div>
+        </article>
+
+        <aside class="surface route-card" aria-labelledby="route-title">
+          <div class="surface-heading">
+            <h3 id="route-title">Stop order</h3>
+            <p>Drop-off alerts are available at Fuente and JY Square.</p>
+          </div>
+          <ol class="route-list">
+            <li><span class="route-node" aria-hidden="true"></span><span>Colon</span></li>
+            <li data-stop="BEACON01"><span class="route-node route-node-tracked" aria-hidden="true"></span><span>Fuente Osmeña Circle</span></li>
+            <li><span class="route-node" aria-hidden="true"></span><span>Capitol</span></li>
+            <li data-stop="BEACON02"><span class="route-node route-node-tracked" aria-hidden="true"></span><span>JY Square / Lahug</span></li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-driver" aria-labelledby="driver-title" hidden>
+      <div class="page-heading">
+        <div>
+          <h2 id="driver-title">Driver dashboard</h2>
+          <p id="drv-name">Route 17B · Colon–Lahug</p>
+        </div>
+        <div class="driver-actions">
+          <button class="button button-secondary" id="btn-driver-history" type="button">Drop-off records</button>
+          <button class="button button-primary" id="btn-driver-balance" type="button">Balance</button>
+        </div>
+      </div>
+
+      <dl class="metric-grid">
+        <div class="metric surface"><dt>Riders with a stop selected</dt><dd id="drv-total">—</dd></div>
+        <div class="metric surface"><dt>Confirmed drop-offs</dt><dd id="drv-completed">—</dd></div>
+      </dl>
+
+      <section class="surface stops-card" aria-labelledby="driver-stops-title">
+        <div class="surface-heading">
+          <h3 id="driver-stops-title">Riders by drop-off stop</h3>
+          <p>App riders use the exit placard. After the vehicle stops and a phone-free rider exits, hold DROP OFF for 2 seconds to open the onboard Drop Off page. Tap PASSENGER for Fuente or DROP OFF for Lahug. Hold PASSENGER for 2 seconds to record one exit, or hold DROP OFF for 2 seconds to cancel.</p>
+        </div>
+        <ul class="driver-stops">
+          <li>
+            <span class="stop-marker stop-marker-fuente" aria-hidden="true"></span>
+            <div>
+              <h4>Fuente Osmeña Circle</h4>
+              <p id="drv-dist-b1">Awaiting distance</p>
+            </div>
+            <div class="stop-tally"><strong id="drv-tally-b1">—</strong><span id="drv-riders-b1">riders</span></div>
+          </li>
+          <li>
+            <span class="stop-marker stop-marker-lahug" aria-hidden="true"></span>
+            <div>
+              <h4>JY Square / Lahug</h4>
+              <p id="drv-dist-b2">Awaiting distance</p>
+            </div>
+            <div class="stop-tally"><strong id="drv-tally-b2">—</strong><span id="drv-riders-b2">riders</span></div>
+          </li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="modal-pin" aria-labelledby="pin-title">
+    <div class="dialog-heading">
+      <h2 id="pin-title">Choose your drop-off stop</h2>
+      <button class="close-button" type="button" data-close aria-label="Close stop selection">×</button>
+    </div>
+    <p>Pick one stop for this ride. Changing your stop updates the driver's count for the same rider.</p>
+    <div class="stop-picker">
+      <button class="stop-option" type="button" data-pin="BEACON01">
+        <span class="stop-marker stop-marker-fuente" aria-hidden="true"></span>
+        <span>Fuente Osmeña Circle</span><span class="stop-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="stop-option" type="button" data-pin="BEACON02">
+        <span class="stop-marker stop-marker-lahug" aria-hidden="true"></span>
+        <span>JY Square / Lahug</span><span class="stop-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+    <p class="notice" id="pin-message" role="status" hidden></p>
+  </dialog>
+
+  <dialog id="modal-dropoff" aria-labelledby="dropoff-title">
+    <div class="dialog-heading">
+      <h2 id="dropoff-title">Scan the exit placard</h2>
+      <button class="close-button" type="button" data-close aria-label="Close exit scanner">×</button>
+    </div>
+    <p>Follow the driver's instructions and wait until the jeepney has stopped. Scan the QR code by the exit or enter the printed code.</p>
+    <button class="button button-primary" id="btn-start-camera" type="button">Open camera</button>
+    <div class="qr-reader" id="qr-reader"></div>
+    <p class="notice" id="scanner-status" role="status" hidden></p>
+    <details class="manual-code">
+      <summary>Enter the code shown on the placard</summary>
+      <form id="exit-code-form">
+        <label for="exit-code">Placard code</label>
+        <div class="form-row">
+          <input id="exit-code" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="button button-secondary" type="submit">Verify code</button>
+        </div>
+      </form>
+    </details>
+    <p class="notice" id="dropoff-message" role="status" hidden></p>
+  </dialog>
+
+  <dialog id="modal-early-alight" aria-labelledby="early-title">
+    <div class="dialog-heading">
+      <h2 id="early-title">Confirm your drop-off</h2>
+      <button class="close-button" type="button" data-close aria-label="Close drop-off confirmation">×</button>
+    </div>
+    <p id="early-alight-msg"></p>
+    <p class="notice" id="early-message" role="status" hidden></p>
+    <div class="dialog-actions">
+      <button class="button button-secondary" type="button" data-close>Stay on board</button>
+      <button class="button button-primary" id="btn-confirm-early" type="button">Confirm drop-off</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-trip-complete" aria-labelledby="complete-title">
+    <div class="dialog-heading">
+      <h2 id="complete-title">Drop-off recorded</h2>
+    </div>
+    <div class="receipt" id="complete-summary-box"></div>
+    <div class="dialog-actions">
+      <button class="button button-primary" type="button" data-close>Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-history" aria-labelledby="history-title">
+    <div class="dialog-heading">
+      <h2 id="history-title">Trip history</h2>
+      <button class="close-button" type="button" data-close aria-label="Close trip history">×</button>
+    </div>
+    <div class="history-list" id="history-cards-container"></div>
+  </dialog>
+
+  <dialog id="modal-driver-balance" aria-labelledby="balance-title">
+    <div class="dialog-heading">
+      <h2 id="balance-title" tabindex="-1">Balance</h2>
+      <button class="close-button" id="btn-close-balance" type="button" data-close aria-label="Close driver rewards">×</button>
+    </div>
+    <div id="balance-overview">
+      <dl class="balance-summary">
+        <div>
+          <dt>Available points</dt>
+          <dd id="balance-points" aria-live="polite">—</dd>
+        </div>
+        <div class="balance-equivalent">
+          <dt>Peso equivalent</dt>
+          <dd id="balance-pesos">—</dd>
+        </div>
+      </dl>
+      <section class="balance-activity" aria-labelledby="balance-history-title">
+        <h3 id="balance-history-title">Points history</h3>
+        <p id="balance-history-status" role="status">Loading balance…</p>
+        <ul id="balance-history" tabindex="0" aria-labelledby="balance-history-title"></ul>
+      </section>
+      <div class="balance-footer">
+        <p id="balance-minimum" hidden>You need at least 20 points to cash out.</p>
+        <button class="button button-primary" id="btn-cashout" type="button" disabled>
+          <span id="cashout-label">Cash Out</span><span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+
+    <form id="cashout-amount-form" novalidate hidden>
+      <p id="cashout-amount-guide"></p>
+      <label for="cashout-points">Points to cash out</label>
+      <input id="cashout-points" type="text" inputmode="numeric" autocomplete="off" aria-describedby="cashout-amount-guide balance-message" required>
+      <button class="button button-primary" type="submit">Open camera</button>
+    </form>
+
+    <section id="cashout-camera" aria-label="Cash-out QR scanner" hidden>
+      <p id="cashout-scan-guide"></p>
+      <button class="button button-primary" id="btn-reopen-cashout-camera" type="button">Open camera</button>
+      <div class="qr-reader" id="cashout-qr-reader"></div>
+      <p class="notice" id="cashout-camera-status" role="status" hidden></p>
+    </section>
+
+    <div id="cashout-progress" hidden>
+      <p id="cashout-progress-label" role="status"></p>
+      <progress aria-labelledby="cashout-progress-label"></progress>
+    </div>
+
+    <section class="cashout-result" id="cashout-result" aria-label="Confirmed demo cash-out" hidden>
+      <p id="cashout-paid"></p>
+      <p id="cashout-result-points"></p>
+      <div class="dialog-actions">
+        <button class="button button-primary" id="btn-cashout-done" type="button">Back to balance</button>
+      </div>
+    </section>
+
+    <p class="notice" id="balance-message" role="status" hidden></p>
+    <div class="dialog-actions" id="cashout-actions" hidden>
+      <button class="button button-secondary" id="btn-cancel-cashout" type="button">Cancel</button>
+    </div>
+  </dialog>
+
+</body>
+</html>

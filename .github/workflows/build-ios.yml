@@ -1,0 +1,31 @@
+name: Build Gabay iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build iPhone device package
+        run: |
+          xcodebuild -version
+          swiftc mobile/ios/App/App/RideSignal.swift mobile/ios/Tests/main.swift -o "$RUNNER_TEMP/check-ride"
+          "$RUNNER_TEMP/check-ride"
+          node --test tests/test_app_flow.cjs
+          bash mobile/build-ios-ipa.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gabay-iOS
+          path: mobile/ios/App/output/Gabay.ipa
+          if-no-files-found: error

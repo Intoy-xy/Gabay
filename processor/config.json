@@ -1,0 +1,60 @@
+{
+  "system": {
+    "network_id": "LKALINGA",
+    "serial_baud": 115200,
+    "serial_port_auto": true,
+    "fallback_port": "COM3",
+    "server_host": "127.0.0.1",
+    "server_port": 8000
+  },
+  "route": {
+    "code": "17B",
+    "name": "Colon Downtown to Lahug via Fuente & Capitol",
+    "stops": [
+      {
+        "id": "COLON",
+        "name": "Colon Downtown Terminal",
+        "type": "terminal",
+        "distance_km": 0.0
+      },
+      {
+        "id": "BEACON01",
+        "name": "Fuente Osmeña Circle",
+        "type": "beacon",
+        "distance_km": 1.8,
+        "address": "BEACON01"
+      },
+      {
+        "id": "CAPITOL",
+        "name": "Cebu Provincial Capitol",
+        "type": "intermediate",
+        "distance_km": 3.0
+      },
+      {
+        "id": "BEACON02",
+        "name": "JY Square / Lahug Terminal",
+        "type": "beacon",
+        "distance_km": 5.2,
+        "address": "BEACON02"
+      }
+    ]
+  },
+  "proximity_cm": {
+    "approaching_max": 150,
+    "approaching_min": 10,
+    "arrived_max": 10,
+    "arrived_min": 1
+  },
+  "vehicle": {
+    "plate_number": "CEB-1024",
+    "body_number": "Modern PUJ Class 2 #08",
+    "operator": "Gabay Demo",
+    "exit_qr_signature": "LK-PUJ-CEB1024-EXIT"
+  },
+  "driver": {
+    "name": "Demo Driver",
+    "license_no": "DEMO-ONLY",
+    "driver_id": "LK-DRV-042",
+    "target_quota": 15
+  }
+}
